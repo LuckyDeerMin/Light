@@ -27,37 +27,24 @@ namespace LightWalk.Core
             }
         }
 
-        public override float Coverage(Vector2 worldXZ)
+        public override void GetParams(out Vector4 a, out Vector4 b)
         {
-            Vector2 toPoint = worldXZ - PositionXZ;
-            float dist = toPoint.magnitude;
-            if (dist < 1e-5f) return 1f;
-
-            // 거리 감쇠
-            float distT = Mathf.InverseLerp(range - rangeSoftness, range, dist);
-            float distCov = Mathf.Clamp01(1f - distT);
-            if (distCov <= 0f) return 0f;
-
-            // 각도 감쇠: 빔 방향과의 코사인 비교
-            float cos = Vector2.Dot(toPoint / dist, DirXZ);
+            Vector2 p = PositionXZ;
+            Vector2 d = DirXZ;
             float cosLimit = Mathf.Cos(coneAngle * 0.5f * Mathf.Deg2Rad);
-            float angCov = Mathf.Clamp01((cos - cosLimit) / edgeSoftness);
-
-            return distCov * angCov;
+            a = new Vector4(p.x, p.y, range, Mathf.Max(rangeSoftness, 1e-4f));
+            b = new Vector4(d.x, d.y, cosLimit, Mathf.Max(edgeSoftness, 1e-4f));
         }
 
         void OnDrawGizmosSelected()
         {
-            float y = Field != null ? Field.floorY : transform.position.y;
-            Vector3 origin = new Vector3(transform.position.x, y, transform.position.z);
+            Vector3 origin = transform.position;
             Vector2 d = DirXZ;
-            float half = coneAngle * 0.5f;
-            Quaternion qL = Quaternion.AngleAxis(-half, Vector3.up);
-            Quaternion qR = Quaternion.AngleAxis(half, Vector3.up);
             Vector3 dir3 = new Vector3(d.x, 0f, d.y);
+            float half = coneAngle * 0.5f;
             Gizmos.color = Color.cyan;
-            Gizmos.DrawLine(origin, origin + qL * dir3 * range);
-            Gizmos.DrawLine(origin, origin + qR * dir3 * range);
+            Gizmos.DrawLine(origin, origin + Quaternion.AngleAxis(-half, Vector3.up) * dir3 * range);
+            Gizmos.DrawLine(origin, origin + Quaternion.AngleAxis(half, Vector3.up) * dir3 * range);
         }
     }
 }
